@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Student Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Student Dashboard</h1>
+    <p class="page-subtitle">Manage records, track marks &amp; GPA, and monitor attendance in CSV storage.</p>
+  </div>
+  <div class="actions-cell">
+    <a href="{{ url_for('attendance') }}" class="btn btn-secondary">Mark Attendance</a>
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary">+ Add Student</a>
+  </div>
+</div>
+
+<section class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Students</div>
+    <div class="stat-value">{{ stats.total_students }}</div>
+    <div class="stat-note">Active records in CSV</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Average Score / GPA</div>
+    <div class="stat-value">{{ stats.avg_percentage }}%</div>
+    <div class="stat-note">Mean GPA: {{ stats.avg_gpa }} / 4.0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Average Attendance</div>
+    <div class="stat-value">{{ stats.avg_attendance }}%</div>
+    <div class="stat-note">Across tracked classes</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Low Attendance (&lt;75%)</div>
+    <div class="stat-value">{{ stats.low_attendance_count }}</div>
+    <div class="stat-note">Top: {{ stats.top_performer_name }} ({{ stats.top_performer_pct }}%)</div>
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" action="{{ url_for('index') }}" class="filter-form">
+    <div class="field">
+      <label for="q">Search (Roll No / Name / Course)</label>
+      <input id="q" type="text" name="q" value="{{ filters.q }}" placeholder="e.g. CS101 or Aarav" />
+    </div>
+    <div class="field">
+      <label for="course">Course</label>
+      <select id="course" name="course">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+          <option value="{{ c }}" {% if filters.course == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="grade">Grade</label>
+      <select id="grade" name="grade">
+        <option value="">All Grades</option>
+        {% for g in grades %}
+          <option value="{{ g }}" {% if filters.grade == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="attendance">Attendance</label>
+      <select id="attendance" name="attendance">
+        <option value="">All</option>
+        <option value="good" {% if filters.attendance == 'good' %}selected{% endif %}>75% &amp; Above</option>
+        <option value="low" {% if filters.attendance == 'low' %}selected{% endif %}>Low (&lt;75%)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sort">Sort By</label>
+      <select id="sort" name="sort">
+        <option value="roll_no" {% if filters.sort == 'roll_no' %}selected{% endif %}>Roll No</option>
+        <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+        <option value="percentage_desc" {% if filters.sort == 'percentage_desc' %}selected{% endif %}>Marks (High-Low)</option>
+        <option value="percentage_asc" {% if filters.sort == 'percentage_asc' %}selected{% endif %}>Marks (Low-High)</option>
+        <option value="attendance_desc" {% if filters.sort == 'attendance_desc' %}selected{% endif %}>Attendance (High-Low)</option>
+        <option value="attendance_asc" {% if filters.sort == 'attendance_asc' %}selected{% endif %}>Attendance (Low-High)</option>
+      </select>
+    </div>
+    <div class="actions-cell">
+      <button type="submit" class="btn btn-primary">Apply</button>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  {% if students %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student</th>
+          <th>Course / Sem</th>
+          <th>Marks (400)</th>
+          <th>Grade &amp; GPA</th>
+          <th>Attendance</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><strong>{{ s.roll_no }}</strong></td>
+          <td>
+            <a href="{{ url_for('view_student', roll_no=s.roll_no) }}" style="color: var(--primary); font-weight: 600; text-decoration: none;">
+              {{ s.name }}
+            </a>
+            {% if s.email %}
+              <div style="font-size: 0.8rem; color: var(--muted);">{{ s.email }}</div>
+            {% endif %}
+          </td>
+          <td>{{ s.course }} <span style="color: var(--muted);">• Sem {{ s.semester }}</span></td>
+          <td>{{ s.total_marks }} <span style="color: var(--muted);">({{ s.percentage }}%)</span></td>
+          <td>
+            {% set badge_class = 'badge-grade-top' if s.grade in ['A+', 'A'] else ('badge-grade-mid' if s.grade in ['B+', 'B'] else ('badge-grade-warn' if s.grade in ['C', 'D'] else 'badge-grade-low')) %}
+            <span class="badge {{ badge_class }}">{{ s.grade }}</span>
+            <span style="font-size: 0.84rem; color: var(--muted); margin-left: 4px;">{{ s.gpa }}</span>
+          </td>
+          <td>
+            {% if s.classes_total > 0 %}
+              <span class="badge {{ 'badge-grade-low' if s.low_attendance else 'badge-grade-top' }}">
+                {{ s.attendance_percentage }}%
+              </span>
+              <span style="font-size: 0.8rem; color: var(--muted);">({{ s.classes_attended }}/{{ s.classes_total }})</span>
+            {% else %}
+              <span style="color: var(--muted); font-size: 0.84rem;">No classes yet</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="actions-cell">
+              <a href="{{ url_for('view_student', roll_no=s.roll_no) }}" class="btn btn-secondary btn-sm">View</a>
+              <a href="{{ url_for('edit_student', roll_no=s.roll_no) }}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="post" action="{{ url_for('delete_student', roll_no=s.roll_no) }}" class="inline-form" onsubmit="return confirm('Delete student {{ s.name }} ({{ s.roll_no }})?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>No matching students found.</strong></p>
+    <div class="actions-cell" style="justify-content: center; margin-top: 12px;">
+      <a href="{{ url_for('add_student') }}" class="btn btn-primary">+ Add Student</a>
+      {% if stats.total_students == 0 %}
+      <form method="post" action="{{ url_for('seed_samples') }}" class="inline-form">
+        <button type="submit" class="btn btn-secondary">Load Sample Students</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

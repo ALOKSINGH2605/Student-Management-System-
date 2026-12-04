@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} - Student Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ student.name }} <span style="color: var(--muted); font-weight: 500;">({{ student.roll_no }})</span></h1>
+    <p class="page-subtitle">{{ student.course }} &bull; Semester {{ student.semester }}</p>
+  </div>
+  <div class="actions-cell">
+    <a href="{{ url_for('edit_student', roll_no=student.roll_no) }}" class="btn btn-primary">Edit Student</a>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Back</a>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <section class="card">
+    <h2 class="section-title" style="margin-top: 0;">Academic Performance</h2>
+    <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 16px;">
+      <div class="stat-card" style="padding: 12px;">
+        <div class="stat-label">Total</div>
+        <div class="stat-value" style="font-size: 1.3rem;">{{ student.total_marks }}/400</div>
+      </div>
+      <div class="stat-card" style="padding: 12px;">
+        <div class="stat-label">Percentage</div>
+        <div class="stat-value" style="font-size: 1.3rem;">{{ student.percentage }}%</div>
+      </div>
+      <div class="stat-card" style="padding: 12px;">
+        <div class="stat-label">Grade / GPA</div>
+        <div class="stat-value" style="font-size: 1.3rem;">{{ student.grade }} ({{ student.gpa }})</div>
+      </div>
+    </div>
+
+    {% for label, score in subject_scores %}
+    <div style="margin-bottom: 14px;">
+      <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600;">
+        <span>{{ label }}</span>
+        <span>{{ score }} / 100</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill {{ 'low' if score < 40 else ('good' if score >= 75 else '') }}" style="width: {{ score }}%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <h2 class="section-title">Contact Details</h2>
+    <p style="margin: 4px 0;"><strong>Email:</strong> {{ student.email or 'Not provided' }}</p>
+    <p style="margin: 4px 0;"><strong>Phone:</strong> {{ student.phone or 'Not provided' }}</p>
+    <p style="margin: 4px 0;"><strong>Added On:</strong> {{ student.created_at or 'N/A' }}</p>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title" style="margin-top: 0;">Attendance Overview</h2>
+    <p style="margin: 0 0 8px;">
+      <strong>Attended:</strong> {{ student.classes_attended }} / {{ student.classes_total }} classes
+      ({{ student.attendance_percentage }}%)
+    </p>
+    <div class="progress-track" style="margin-bottom: 16px;">
+      <div class="progress-fill {{ 'low' if student.low_attendance else 'good' }}" style="width: {{ student.attendance_percentage }}%;"></div>
+    </div>
+    {% if student.low_attendance %}
+      <div class="flash flash-error" style="margin-bottom: 16px;">Attendance is below the 75% threshold.</div>
+    {% endif %}
+
+    <h3 style="font-size: 0.95rem; margin: 16px 0 8px;">Daily Attendance History</h3>
+    {% if history %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in history %}
+          <tr>
+            <td>{{ row.date }}</td>
+            <td>
+              <span class="badge {{ 'badge-grade-top' if row.status == 'Present' else 'badge-grade-low' }}">
+                {{ row.status }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p style="color: var(--muted); font-size: 0.9rem;">No dated attendance logs recorded yet. Use the Attendance tab to mark daily attendance.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Student' if mode == 'edit' else 'Add Student' }} - Student Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ 'Edit Student' if mode == 'edit' else 'Add New Student' }}</h1>
+    <p class="page-subtitle">Enter student details, subject marks (0-100), and attendance counts.</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Back to Dashboard</a>
+</div>
+
+<section class="card">
+  <form method="post">
+    <h2 class="section-title" style="margin-top: 0;">Basic Information</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="roll_no">Roll Number *</label>
+        <input id="roll_no" type="text" name="roll_no" required value="{{ form.get('roll_no', '') }}" placeholder="e.g. CS103" />
+      </div>
+      <div class="field">
+        <label for="name">Full Name *</label>
+        <input id="name" type="text" name="name" required value="{{ form.get('name', '') }}" placeholder="e.g. Ananya Gupta" />
+      </div>
+      <div class="field">
+        <label for="course">Course *</label>
+        <input id="course" type="text" name="course" required value="{{ form.get('course', '') }}" placeholder="e.g. B.Tech CSE, BCA, MCA" />
+      </div>
+      <div class="field">
+        <label for="semester">Semester (1-12) *</label>
+        <input id="semester" type="number" name="semester" min="1" max="12" required value="{{ form.get('semester', '1') }}" />
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" placeholder="student@example.com" />
+      </div>
+      <div class="field">
+        <label for="phone">Phone</label>
+        <input id="phone" type="text" name="phone" value="{{ form.get('phone', '') }}" placeholder="9876543210" />
+      </div>
+    </div>
+
+    <h2 class="section-title">Subject Marks (Out of 100)</h2>
+    <div class="form-grid">
+      {% for key, label in subjects %}
+      <div class="field">
+        <label for="{{ key }}">{{ label }}</label>
+        <input id="{{ key }}" class="mark-input" type="number" name="{{ key }}" min="0" max="100" step="0.5" value="{{ form.get(key, '0') }}" />
+      </div>
+      {% endfor %}
+    </div>
+
+    <div id="grade-preview" style="margin-top: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;">
+      Live Preview: <strong id="preview-text">0 / 400 (0%) &bull; Grade F &bull; GPA 0.0</strong>
+    </div>
+
+    <h2 class="section-title">Attendance Summary</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="classes_attended">Classes Attended</label>
+        <input id="classes_attended" type="number" name="classes_attended" min="0" value="{{ form.get('classes_attended', '0') }}" />
+      </div>
+      <div class="field">
+        <label for="classes_total">Total Classes Held</label>
+        <input id="classes_total" type="number" name="classes_total" min="0" value="{{ form.get('classes_total', '0') }}" />
+      </div>
+    </div>
+
+    <div class="actions-cell" style="margin-top: 24px;">
+      <button type="submit" class="btn btn-primary">{{ 'Save Changes' if mode == 'edit' else 'Add Student' }}</button>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</section>
+
+<script>
+  function updateGradePreview() {
+    const inputs = document.querySelectorAll('.mark-input');
+    let total = 0;
+    inputs.forEach(el => {
+      const v = parseFloat(el.value);
+      if (!isNaN(v)) total += v;
+    });
+    const pct = (total / 400) * 100;
+    let grade = 'F', gpa = 0.0;
+    if (pct >= 90) { grade = 'A+'; gpa = 4.0; }
+    else if (pct >= 80) { grade = 'A'; gpa = 3.7; }
+    else if (pct >= 70) { grade = 'B+'; gpa = 3.3; }
+    else if (pct >= 60) { grade = 'B'; gpa = 3.0; }
+    else if (pct >= 50) { grade = 'C'; gpa = 2.3; }
+    else if (pct >= 40) { grade = 'D'; gpa = 2.0; }
+    document.getElementById('preview-text').textContent =
+      `${total.toFixed(1)} / 400 (${pct.toFixed(1)}%) \u2022 Grade ${grade} \u2022 GPA ${gpa.toFixed(1)}`;
+  }
+  document.querySelectorAll('.mark-input').forEach(el => el.addEventListener('input', updateGradePreview));
+  updateGradePreview();
+</script>
+{% endblock %}

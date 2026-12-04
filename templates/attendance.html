@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Daily Attendance - Student Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Daily Attendance Register</h1>
+    <p class="page-subtitle">Mark Present or Absent for a specific date. Re-saving the same date updates statuses without double-counting.</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Back to Dashboard</a>
+</div>
+
+<section class="card">
+  <form method="get" action="{{ url_for('attendance') }}" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end;">
+    <div class="field" style="min-width: 180px;">
+      <label for="date">Attendance Date</label>
+      <input id="date" type="date" name="date" value="{{ selected_date }}" />
+    </div>
+    <div class="field" style="min-width: 180px;">
+      <label for="course">Filter by Course</label>
+      <select id="course" name="course">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+          <option value="{{ c }}" {% if course_filter == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Load Date</button>
+  </form>
+</section>
+
+<section class="card">
+  {% if students %}
+  <form method="post" action="{{ url_for('attendance') }}">
+    <input type="hidden" name="date" value="{{ selected_date }}" />
+    <input type="hidden" name="course" value="{{ course_filter }}" />
+
+    <div class="actions-cell" style="margin-bottom: 14px; justify-content: space-between;">
+      <strong>Marking for: {{ selected_date }}</strong>
+      <div class="actions-cell">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="markAll('Present')">Mark All Present</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="markAll('Absent')">Mark All Absent</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Roll No</th>
+            <th>Name</th>
+            <th>Course</th>
+            <th>Current Attendance</th>
+            <th>Status ({{ selected_date }})</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          {% set current_status = existing_for_date.get(s.roll_no, 'Present') %}
+          <tr>
+            <td><strong>{{ s.roll_no }}</strong></td>
+            <td>{{ s.name }}</td>
+            <td>{{ s.course }}</td>
+            <td>{{ s.classes_attended }}/{{ s.classes_total }} ({{ s.attendance_percentage }}%)</td>
+            <td>
+              <div class="radio-group">
+                <label class="radio-pill">
+                  <input type="radio" name="status_{{ s.roll_no }}" value="Present" {% if current_status == 'Present' %}checked{% endif %} />
+                  Present
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="status_{{ s.roll_no }}" value="Absent" {% if current_status == 'Absent' %}checked{% endif %} />
+                  Absent
+                </label>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions-cell" style="margin-top: 18px;">
+      <button type="submit" class="btn btn-primary">Save Attendance</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-state">
+    <p>No students available to mark attendance. Add students first.</p>
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary">+ Add Student</a>
+  </div>
+  {% endif %}
+</section>
+
+<script>
+  function markAll(status) {
+    document.querySelectorAll(`input[type="radio"][value="${status}"]`).forEach(el => {
+      el.checked = true;
+    });
+  }
+</script>
+{% endblock %}
